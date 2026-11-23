@@ -13,10 +13,9 @@ import java.time.Duration;
  *   <li>Stays of {@value #FREE_MINUTES} minutes or less are free.</li>
  *   <li>Otherwise the charged minutes are the total minutes minus
  *       {@value #FREE_MINUTES}, at a price of {@code 0.05} per minute.</li>
- *   <li>The daily cap applies to every complete or started 24-hour block
- *       counted from the entry time: the cost is the sum over blocks of
- *       {@code min(cost of that block, 20.00)}. The free minutes apply only
- *       once, at the beginning of the stay.</li>
+ *   <li>The cap is 20.00 per started day of the stay
+ *       (ceil(minutes / 1440) days); the final cost is
+ *       {@code min(cost, cap)}.</li>
  *   <li>The result has scale 2 and uses {@link RoundingMode#HALF_UP}.</li>
  * </ul>
  */
@@ -30,29 +29,16 @@ public class StandardFeeCalculator implements FeeCalculator {
 
     @Override
     public BigDecimal calculate(Ticket ticket) {
-        long totalMinutes = totalMinutes(ticket);
-        if (totalMinutes <= FREE_MINUTES) {
+        long minutes = totalMinutes(ticket);
+        if (minutes <= FREE_MINUTES) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
 
-        long remaining = totalMinutes;
-        BigDecimal total = BigDecimal.ZERO;
-        boolean firstBlock = true;
+        BigDecimal charge = PRICE_PER_MINUTE.multiply(BigDecimal.valueOf(minutes - FREE_MINUTES));
+        long startedDays = Math.ceilDiv(minutes, MINUTES_PER_DAY);
+        BigDecimal cap = DAILY_CAP.multiply(BigDecimal.valueOf(startedDays));
 
-        while (remaining > 0) {
-            long blockMinutes = Math.min(remaining, MINUTES_PER_DAY);
-            long billableMinutes = firstBlock
-                    ? Math.max(0, blockMinutes - FREE_MINUTES)
-                    : blockMinutes;
-
-            BigDecimal blockCost = PRICE_PER_MINUTE.multiply(BigDecimal.valueOf(billableMinutes));
-            total = total.add(blockCost.min(DAILY_CAP));
-
-            remaining -= blockMinutes;
-            firstBlock = false;
-        }
-
-        return total.setScale(2, RoundingMode.HALF_UP);
+        return charge.min(cap).setScale(2, RoundingMode.HALF_UP);
     }
 
     private long totalMinutes(Ticket ticket) {
