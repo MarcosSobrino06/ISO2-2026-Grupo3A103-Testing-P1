@@ -14,10 +14,9 @@ an immutable ticket, validates it and prints the amount to pay.
 - Stays of **30 minutes or less are free**.
 - Otherwise, the charged minutes are the total minutes minus the 30 free
   minutes, at **0.05 EUR per minute**.
-- The **daily cap of 20.00 EUR** applies to every complete or started
-  24-hour block counted from the entry time. The total is the sum, over all
-  blocks, of the block cost capped at 20.00 EUR. The 30 free minutes apply
-  only once, at the beginning of the stay.
+- The **cap is 20.00 EUR per started day of the stay**
+  (`ceil(minutes / 1440)` days); the final cost is
+  `min(cost, cap)`.
 - The result uses **scale 2** with `RoundingMode.HALF_UP`.
 - Invalid data (null timestamps, exit before entry) raises
   `InvalidTicketException`.
