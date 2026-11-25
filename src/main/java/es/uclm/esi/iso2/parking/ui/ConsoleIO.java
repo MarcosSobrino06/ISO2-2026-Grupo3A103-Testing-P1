@@ -1,36 +1,31 @@
 package es.uclm.esi.iso2.parking.ui;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Scanner;
 
-/**
- * Console abstraction: the only class that touches {@code System.in} and
- * {@code System.out}.
- */
+/** Console input/output; streams are injected so it can be driven without a terminal. */
 public class ConsoleIO {
 
-    private final BufferedReader reader;
-    private final PrintWriter writer;
+    private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    public ConsoleIO() {
-        this.reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        this.writer = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
+    private final Scanner in;
+    private final PrintStream out;
+
+    public ConsoleIO(InputStream in, PrintStream out) {
+        this.in = new Scanner(in);
+        this.out = out;
     }
 
-    public String readLine(String prompt) {
-        writer.print(prompt);
-        writer.flush();
-        try {
-            String line = reader.readLine();
-            return line == null ? "" : line;
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException("Could not read from the console", e);
-        }
+    /** Asks for a date-time as yyyy-MM-dd HH:mm; throws DateTimeParseException if malformed. */
+    public LocalDateTime readDateTime(String prompt) {
+        out.print(prompt + " (yyyy-MM-dd HH:mm): ");
+        return LocalDateTime.parse(in.nextLine().trim(), FORMAT);
     }
 
-    public void printLine(String message) {
-        writer.println(message);
+    public void show(String message) {
+        out.println(message);
     }
 }

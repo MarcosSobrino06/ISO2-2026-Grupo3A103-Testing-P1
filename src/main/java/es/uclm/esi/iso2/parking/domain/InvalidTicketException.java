@@ -1,11 +1,7 @@
 package es.uclm.esi.iso2.parking.domain;
 
-/**
- * Raised when a {@link Ticket} is built with invalid data.
- */
+/** Thrown when a ticket is built with null dates or an exit before the entry. */
 public class InvalidTicketException extends RuntimeException {
-
-    private static final long serialVersionUID = 1L;
 
     public InvalidTicketException(String message) {
         super(message);

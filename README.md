@@ -1,54 +1,69 @@
-# P1 - Parking fee calculator
+# ISO2-2026-Grupo3A103-Testing-P1: Parking (ET.02.02)
 
-ISO2 Testing Part - Grupo 3A1.03.
+Cálculo del coste de una estancia en un aparcamiento a partir de la hora de entrada y de salida, con interfaz de consola. Proyecto Maven (Java 21) pensado para practicar diseño de pruebas, JUnit y cobertura con JaCoCo.
 
-## Problem statement
+> La versión anterior se conserva en el tag `v0.1.0-legacy` y se sustituye por esta.
 
-A parking lot needs a program that calculates the fee of a stay. The user
-enters the entry and exit timestamps (`yyyy-MM-dd HH:mm`), the program builds
-an immutable ticket, validates it and prints the amount to pay.
+## Requisitos
 
-## Assumptions
+- Entrada y salida son `LocalDateTime`. Si alguna es `null` o la salida es anterior a la entrada se lanza `InvalidTicketException` (validado en el constructor de `Ticket`).
+- `m` = minutos completos entre entrada y salida (truncado, `Duration.toMinutes()`).
+- Los primeros 30 minutos de la estancia son gratis (una sola vez).
+- Precio: 0,05 EUR por minuto cobrable.
+- Tope diario: 20,00 EUR por cada bloque de 1440 minutos contados desde la entrada. Coste de cada bloque = `min(minutosCobrablesDelBloque * 0,05; 20,00)`; total = suma de bloques.
+- Dinero en `BigDecimal`, escala 2, `HALF_UP`.
 
-- The duration is measured in minutes; partial minutes are rounded up.
-- Stays of **30 minutes or less are free**.
-- Otherwise, the charged minutes are the total minutes minus the 30 free
-  minutes, at **0.05 EUR per minute**.
-- The **cap is 20.00 EUR per started day of the stay**
-  (`ceil(minutes / 1440)` days); the final cost is
-  `min(cost, cap)`.
-- The result uses **scale 2** with `RoundingMode.HALF_UP`.
-- Invalid data (null timestamps, exit before entry) raises
-  `InvalidTicketException`.
+| Minutos | Coste (EUR) |
+|--------:|------------:|
+| 0       | 0,00  |
+| 30      | 0,00  |
+| 31      | 0,05  |
+| 430     | 20,00 |
+| 1440    | 20,00 |
+| 1441    | 20,05 |
+| 1500    | 23,00 |
+| 2880    | 40,00 |
+| 2881    | 40,05 |
+| 2910    | 41,50 |
 
-### Fee examples
+## Diseño
 
-| Stay | Fee |
-| --- | --- |
-| 20 min | 0.00 EUR |
-| 60 min | 1.50 EUR |
-| 24 h | 20.00 EUR (capped) |
-| 48 h | 40.00 EUR (two capped blocks) |
+Paquete base `es.uclm.esi.iso2.parking`:
 
-## Build
+- `domain/Ticket`: inmutable (entrada, salida); valida en el constructor; `durationMinutes()`.
+- `domain/InvalidTicketException`: excepción no comprobada para tickets inválidos.
+- `domain/FeeCalculator`: interfaz con `BigDecimal calculate(LocalDateTime entry, LocalDateTime exit)` (método por defecto, firma del enunciado) y `BigDecimal calculate(Ticket)`.
+- `domain/StandardFeeCalculator`: implementación sin estado con la regla anterior.
+- `ui/ConsoleIO`: entrada/salida por consola; recibe `InputStream` y `PrintStream` por constructor (inyectable).
+- `ui/ParkingCli`: pide entrada y salida, muestra el coste o el error (captura `InvalidTicketException` y errores de formato).
+- `Main`: crea las piezas y ejecuta la CLI.
 
-```bash
-mvn verify
+El dominio no depende de la UI: solo `ui` conoce `domain`. Las excepciones controlan el flujo de error.
+
+## Cómo compilar y ejecutar
+
+```
+mvn -B verify          # compila, ejecuta tests y comprueba JaCoCo (>= 80 % líneas y ramas)
+mvn -q exec:java       # ejecuta la CLI
+mvn surefire-report:report   # informe de tests (target/site/surefire-report.html)
 ```
 
-## Run
+Informe de cobertura JaCoCo: `target/site/jacoco/index.html`.
 
-```bash
-mvn -q exec:java
-```
+Formato de fecha-hora en la CLI: `yyyy-MM-dd HH:mm`.
 
-The CLI asks for the entry and exit timestamps and prints the calculated fee.
+## Reparto
 
-## Reports
+| Paso | Tarea | Responsables |
+|------|-------|--------------|
+| 1 | Implementación | Pareja 1: Luis Dueñas, Hamdi Al-Naqeeb |
+| 2 | Diseño de tests | Pareja 2: Álvaro Desdentado, Marcos Sobrino |
+| 3 | Tests JUnit en rama `hotfix` creada desde `develop` | Pareja 3: Pablo Chacón, Víctor Moreno |
 
-```bash
-mvn clean install site site:stage
-```
+## Flujo de ramas
 
-The generated site is available at `target/staging/index.html`, and includes
-the project information, Surefire and JaCoCo reports.
+- `feature/*` -> PR a `develop` (código de la Pareja 1).
+- `hotfix`, creada desde `develop`, para los tests JUnit de la Pareja 3.
+- `main` recibe la versión final.
+
+Wiki del repositorio principal: https://github.com/MarcosSobrino06/ISO26-ISO2-3A1.03/wiki/Testing-Part
