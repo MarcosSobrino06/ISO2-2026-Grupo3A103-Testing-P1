@@ -4,6 +4,7 @@ import es.uclm.esi.iso2.parking.domain.FeeCalculator;
 import es.uclm.esi.iso2.parking.domain.InvalidTicketException;
 import es.uclm.esi.iso2.parking.domain.Ticket;
 import java.time.format.DateTimeParseException;
+import java.util.NoSuchElementException;
 
 public class ParkingCli {
 
@@ -23,6 +24,8 @@ public class ParkingCli {
             io.show("Error: " + e.getMessage());
         } catch (DateTimeParseException e) {
             io.show("Error: invalid date format, expected yyyy-MM-dd HH:mm");
+        } catch (NoSuchElementException e) {
+            io.show("Error: no input");
         }
     }
 }

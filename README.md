@@ -15,15 +15,16 @@ Cálculo del coste de una estancia en un aparcamiento a partir de la hora de ent
 
 | Minutos | Coste (EUR) |
 |--------:|------------:|
-| 0       | 0.00  |
-| 30      | 0.00  |
-| 31      | 0.05  |
-| 430     | 20.00 |
-| 1440    | 20.00 |
-| 1441    | 20.05 |
-| 1500    | 23.00 |
-| 2880    | 40.00 |
-| 2910    | 41.50 |
+| 0       | 0,00  |
+| 30      | 0,00  |
+| 31      | 0,05  |
+| 430     | 20,00 |
+| 1440    | 20,00 |
+| 1441    | 20,05 |
+| 1500    | 23,00 |
+| 2880    | 40,00 |
+| 2881    | 40,05 |
+| 2910    | 41,50 |
 
 ## Diseño
 
@@ -31,7 +32,7 @@ Paquete base `es.uclm.esi.iso2.parking`:
 
 - `domain/Ticket`: inmutable (entrada, salida); valida en el constructor; `durationMinutes()`.
 - `domain/InvalidTicketException`: excepción no comprobada para tickets inválidos.
-- `domain/FeeCalculator`: interfaz `BigDecimal calculate(Ticket)`.
+- `domain/FeeCalculator`: interfaz con `BigDecimal calculate(LocalDateTime entry, LocalDateTime exit)` (método por defecto, firma del enunciado) y `BigDecimal calculate(Ticket)`.
 - `domain/StandardFeeCalculator`: implementación sin estado con la regla anterior.
 - `ui/ConsoleIO`: entrada/salida por consola; recibe `InputStream` y `PrintStream` por constructor (inyectable).
 - `ui/ParkingCli`: pide entrada y salida, muestra el coste o el error (captura `InvalidTicketException` y errores de formato).
@@ -58,3 +59,11 @@ Formato de fecha-hora en la CLI: `yyyy-MM-dd HH:mm`.
 | 1 | Implementación | Pareja 1: Luis Dueñas, Hamdi Al-Naqeeb |
 | 2 | Diseño de tests | Pareja 2: Álvaro Desdentado, Marcos Sobrino |
 | 3 | Tests JUnit en rama `hotfix` creada desde `develop` | Pareja 3: Pablo Chacón, Víctor Moreno |
+
+## Flujo de ramas
+
+- `feature/*` -> PR a `develop` (código de la Pareja 1).
+- `hotfix`, creada desde `develop`, para los tests JUnit de la Pareja 3.
+- `main` recibe la versión final.
+
+Wiki del repositorio principal: https://github.com/MarcosSobrino06/ISO26-ISO2-3A1.03/wiki/Testing-Part
