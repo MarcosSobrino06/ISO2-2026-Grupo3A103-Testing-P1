@@ -16,17 +16,21 @@ public class StandardFeeCalculator implements FeeCalculator {
 
     @Override
     public BigDecimal calculate(Ticket ticket) {
-        long remaining = ticket.durationMinutes();
-        long free = FREE_MINUTES;
-        BigDecimal total = BigDecimal.ZERO;
-        while (remaining > 0) {
-            long block = Math.min(remaining, MINUTES_PER_DAY);
-            long billable = Math.max(block - free, 0);
-            BigDecimal cost = PRICE_PER_MINUTE.multiply(BigDecimal.valueOf(billable));
-            total = total.add(cost.min(DAILY_CAP));
-            free = 0;
-            remaining -= block;
+        long d = ticket.durationMinutes();
+        if (d < 0) {
+            throw new InvalidTicketException("Duration must not be negative");
         }
-        return total.setScale(2, RoundingMode.HALF_UP);
+        if (d <= FREE_MINUTES) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (d <= MINUTES_PER_DAY) {
+            BigDecimal cost = PRICE_PER_MINUTE.multiply(BigDecimal.valueOf(d - FREE_MINUTES));
+            return cost.min(DAILY_CAP).setScale(2, RoundingMode.HALF_UP);
+        }
+        BigDecimal completeDays = DAILY_CAP.multiply(BigDecimal.valueOf(d / MINUTES_PER_DAY));
+        BigDecimal partialDay = PRICE_PER_MINUTE
+                .multiply(BigDecimal.valueOf(d % MINUTES_PER_DAY))
+                .min(DAILY_CAP);
+        return completeDays.add(partialDay).setScale(2, RoundingMode.HALF_UP);
     }
 }
